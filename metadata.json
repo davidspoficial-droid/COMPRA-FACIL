@@ -1,0 +1,6 @@
+{
+  "name": "Mercado Fácil",
+  "description": "App premium de compras no supermercado com cálculo automático, seletor de ícones e design iluminado.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
