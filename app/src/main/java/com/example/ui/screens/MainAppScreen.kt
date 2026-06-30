@@ -13,13 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.TextRange
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
@@ -28,12 +21,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,13 +60,8 @@ fun MainAppScreen(
     var currentScreen by remember { mutableStateOf(AppScreen.LISTS) }
     val selectedListId by viewModel.selectedListId.collectAsStateWithLifecycle()
 
-    // Dynamic Navigation State Controller
     LaunchedEffect(selectedListId) {
-        currentScreen = if (selectedListId != null) {
-            AppScreen.DETAIL
-        } else {
-            AppScreen.LISTS
-        }
+        currentScreen = if (selectedListId != null) AppScreen.DETAIL else AppScreen.LISTS
     }
 
     Scaffold(
@@ -91,7 +84,6 @@ fun MainAppScreen(
                     )
                 )
         ) {
-            // Screen transition layout
             AnimatedContent(
                 targetState = currentScreen,
                 transitionSpec = {
@@ -103,24 +95,18 @@ fun MainAppScreen(
                         (slideInHorizontally { width -> -width } + fadeIn()).togetherWith(
                             slideOutHorizontally { width -> width } + fadeOut()
                         )
-                    }.using(
-                        SizeTransform(clip = false)
-                    )
+                    }.using(SizeTransform(clip = false))
                 },
                 label = "ScreenTransition"
             ) { screen ->
                 when (screen) {
                     AppScreen.LISTS -> ShoppingListsScreen(
                         viewModel = viewModel,
-                        onListClick = { listId ->
-                            viewModel.selectList(listId)
-                        }
+                        onListClick = { listId -> viewModel.selectList(listId) }
                     )
                     AppScreen.DETAIL -> ShoppingDetailScreen(
                         viewModel = viewModel,
-                        onBackClick = {
-                            viewModel.deselectList()
-                        }
+                        onBackClick = { viewModel.deselectList() }
                     )
                 }
             }
@@ -138,7 +124,7 @@ fun ShoppingListsScreen(
 ) {
     val lists by viewModel.allLists.collectAsStateWithLifecycle()
     var showAddDialog by remember { mutableStateOf(false) }
-    var listToEdit by remember { mutableStateOf<com.example.data.ShoppingList?>(null) }
+    var listToEdit by remember { mutableStateOf<ShoppingList?>(null) }
     val currentTheme by viewModel.currentTheme.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -149,7 +135,6 @@ fun ShoppingListsScreen(
         ) {
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Premium Luxury Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -169,15 +154,13 @@ fun ShoppingListsScreen(
                         fontWeight = FontWeight.Medium
                     )
                 }
-                
-                // Neon Shopping Basket glowing indicator
+
                 Box(
                     modifier = Modifier
                         .size(48.dp)
                         .glowShadow(currentTheme.glowColor.copy(alpha = 0.4f), borderRadius = 14.dp, blurRadius = 8.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(DeepSpaceCardLight)
-                        .clickable {},
+                        .background(DeepSpaceCardLight),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -191,7 +174,6 @@ fun ShoppingListsScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Empty state illustration
             if (lists.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -286,7 +268,6 @@ fun ShoppingListsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.End
                                 ) {
-                                    // Edit list title button
                                     IconButton(
                                         onClick = { listToEdit = list },
                                         modifier = Modifier
@@ -305,7 +286,6 @@ fun ShoppingListsScreen(
 
                                     Spacer(modifier = Modifier.width(8.dp))
 
-                                    // Delete list button with small premium accent
                                     IconButton(
                                         onClick = { viewModel.deleteList(list.id) },
                                         modifier = Modifier
@@ -338,7 +318,6 @@ fun ShoppingListsScreen(
             }
         }
 
-        // Premium Luxury Floating Action Button
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -381,20 +360,16 @@ fun ShoppingListsScreen(
         }
     }
 
-    // Dialog to add monthly shopping list
     if (showAddDialog) {
         AddListDialog(
             onDismiss = { showAddDialog = false },
             onConfirm = { title ->
-                viewModel.addNewList(title) { newListId ->
-                    viewModel.selectList(newListId)
-                }
+                viewModel.addNewList(title) { newListId -> viewModel.selectList(newListId) }
                 showAddDialog = false
             }
         )
     }
 
-    // Dialog to edit monthly shopping list
     if (listToEdit != null) {
         EditListTitleDialog(
             initialTitle = listToEdit!!.title,
@@ -423,7 +398,7 @@ fun ShoppingDetailScreen(
 
     var showAddItemDialog by remember { mutableStateOf(false) }
     var showEditListDialog by remember { mutableStateOf(false) }
-    var itemToEdit by remember { mutableStateOf<com.example.data.ShoppingItem?>(null) }
+    var itemToEdit by remember { mutableStateOf<ShoppingItem?>(null) }
     val currentTheme by viewModel.currentTheme.collectAsStateWithLifecycle()
     val currentListId by viewModel.selectedListId.collectAsStateWithLifecycle()
 
@@ -434,7 +409,6 @@ fun ShoppingDetailScreen(
     ) {
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Header Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -490,7 +464,6 @@ fun ShoppingDetailScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Premium Glowing Dashboard with Automatic Sums
         PremiumGlowCard(glowColor = NeonGold) {
             Text(
                 text = "VALOR TOTAL DA COMPRA",
@@ -565,7 +538,6 @@ fun ShoppingDetailScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Active List Items Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -660,7 +632,6 @@ fun ShoppingDetailScreen(
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 items(items, key = { it.id }) { item ->
-                    val categoryStyle = CategoryRegistry.getStyle(item.category)
                     val focusManager = LocalFocusManager.current
                     var isFocused by remember { mutableStateOf(false) }
                     var textFieldValue by remember(item.id) {
@@ -668,7 +639,6 @@ fun ShoppingDetailScreen(
                         mutableStateOf(TextFieldValue(text = formatted, selection = TextRange(formatted.length)))
                     }
 
-                    // Synchronize from DB only when NOT focused to avoid cursor jumping
                     LaunchedEffect(item.price) {
                         if (!isFocused) {
                             val formatted = formatDoubleToBRL(item.price)
@@ -676,255 +646,33 @@ fun ShoppingDetailScreen(
                         }
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                            .glowShadow(
-                                color = if (item.isCompleted) NeonGreen.copy(alpha = 0.05f) else categoryStyle.glowColor.copy(alpha = 0.08f),
-                                borderRadius = 18.dp,
-                                blurRadius = 8.dp,
-                                offsetY = 4.dp
+                    ShoppingItemAlignedCard(
+                        item = item,
+                        textFieldValue = textFieldValue,
+                        primaryColor = currentTheme.primaryColor,
+                        onPriceChange = { newValue ->
+                            val formatted = formatBRLAsYouType(newValue.text)
+                            textFieldValue = TextFieldValue(
+                                text = formatted,
+                                selection = TextRange(formatted.length)
                             )
-                            .border(
-                                width = 1.dp,
-                                brush = Brush.linearGradient(
-                                    colors = listOf(
-                                        if (item.isCompleted) NeonGreen.copy(alpha = 0.3f) else categoryStyle.glowColor.copy(alpha = 0.3f),
-                                        MetallicBorder.copy(alpha = 0.3f)
-                                    )
-                                ),
-                                shape = RoundedCornerShape(18.dp)
-                            )
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(if (item.isCompleted) Color(0xFF0D1C12) else DeepSpaceCard)
-                            .padding(14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            // Left side: Checkbox and Price Field
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .align(Alignment.Top)
-                                    .padding(top = 4.dp)
-                            ) {
-                                // Checked State Box (Standard toggle but styled beautifully)
-                                Box(
-                                    modifier = Modifier
-                                        .testTag("check_item_${item.id}")
-                                        .size(28.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (item.isCompleted) NeonGreen.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.05f)
-                                        )
-                                        .border(
-                                            width = 1.5.dp,
-                                            color = if (item.isCompleted) NeonGreen else MetallicBorder,
-                                            shape = CircleShape
-                                        )
-                                        .clickable { viewModel.toggleItemCompletion(item) },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (item.isCompleted) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = "Concluído",
-                                            tint = NeonGreen,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.width(10.dp))
-
-                                // Price input field aligned on the left
-                                BasicTextField(
-                                    value = textFieldValue,
-                                    onValueChange = { newValue ->
-                                        val formatted = formatBRLAsYouType(newValue.text)
-                                        textFieldValue = TextFieldValue(
-                                            text = formatted,
-                                            selection = TextRange(formatted.length)
-                                        )
-                                    },
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.Number,
-                                        imeAction = ImeAction.Done
-                                    ),
-                                    keyboardActions = KeyboardActions(
-                                        onDone = {
-                                            focusManager.clearFocus()
-                                            viewModel.updateItemPrice(item, textFieldValue.text)
-                                        }
-                                    ),
-                                    textStyle = Typography.bodyLarge.copy(
-                                        color = if (item.isCompleted) TextSecondary else Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    cursorBrush = SolidColor(currentTheme.primaryColor),
-                                    modifier = Modifier
-                                        .width(95.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(Color.White.copy(alpha = 0.08f))
-                                        .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
-                                        .onFocusChanged { focusState ->
-                                            isFocused = focusState.isFocused
-                                            if (!focusState.isFocused) {
-                                                viewModel.updateItemPrice(item, textFieldValue.text)
-                                            }
-                                        }
-                                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                                    decorationBox = { innerTextField ->
-                                        Box(contentAlignment = Alignment.CenterStart) {
-                                            if (textFieldValue.text.isEmpty()) {
-                                                Text("R$ 0,00", style = Typography.bodyMedium, color = TextMuted)
-                                            }
-                                            innerTextField()
-                                        }
-                                    }
-                                )
+                        },
+                        onPriceDone = {
+                            focusManager.clearFocus()
+                            viewModel.updateItemPrice(item, textFieldValue.text)
+                        },
+                        onPriceFocusChanged = { focused ->
+                            isFocused = focused
+                            if (!focused) {
+                                viewModel.updateItemPrice(item, textFieldValue.text)
                             }
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            // Middle Column: Product Name, Category and Quantity Selector
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .align(Alignment.Top)
-                            ) {
-                                Text(
-                                    text = item.name,
-                                    style = Typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (item.isCompleted) TextSecondary else Color.White,
-                                    textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                // Colored Category Badge
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(categoryStyle.glowColor.copy(alpha = 0.15f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = categoryStyle.name,
-                                        style = Typography.labelMedium,
-                                        color = categoryStyle.glowColor,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-
-                                Spacer(modifier = Modifier.height(8.dp))
-
-                                // Compact Add/Remove buttons (Quantity Selector) at the bottom
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(Color.White.copy(alpha = 0.05f))
-                                        .padding(horizontal = 2.dp, vertical = 2.dp)
-                                ) {
-                                    // Decrement Button
-                                    Box(
-                                        modifier = Modifier
-                                            .testTag("dec_item_${item.id}")
-                                            .size(24.dp)
-                                            .clip(RoundedCornerShape(5.dp))
-                                            .background(
-                                                if (item.quantity > 1) Color.White.copy(alpha = 0.08f) else Color.Transparent
-                                            )
-                                            .clickable(enabled = item.quantity > 1) {
-                                                viewModel.updateItemQuantity(item, item.quantity - 1)
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "−",
-                                            color = if (item.quantity > 1) Color.White else TextMuted,
-                                            style = Typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-
-                                    Text(
-                                        text = item.quantity.toString(),
-                                        style = Typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 10.dp)
-                                    )
-
-                                    // Increment Button
-                                    Box(
-                                        modifier = Modifier
-                                            .testTag("inc_item_${item.id}")
-                                            .size(24.dp)
-                                            .clip(RoundedCornerShape(5.dp))
-                                            .background(Color.White.copy(alpha = 0.08f))
-                                            .clickable {
-                                                viewModel.updateItemQuantity(item, item.quantity + 1)
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Add,
-                                            contentDescription = "Aumentar",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(12.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            // Right Side: Edit and Delete buttons (aligned top right of the card)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .align(Alignment.Top)
-                                    .padding(top = 4.dp)
-                            ) {
-                                IconButton(
-                                    onClick = { itemToEdit = item },
-                                    modifier = Modifier
-                                        .testTag("edit_item_${item.id}")
-                                        .size(28.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = "Editar Item",
-                                        tint = currentTheme.primaryColor.copy(alpha = 0.85f),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(4.dp))
-                                IconButton(
-                                    onClick = { viewModel.deleteItem(item) },
-                                    modifier = Modifier
-                                        .testTag("delete_item_${item.id}")
-                                        .size(28.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Excluir",
-                                        tint = ErrorDark.copy(alpha = 0.85f),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                        },
+                        onToggleComplete = { viewModel.toggleItemCompletion(item) },
+                        onEdit = { itemToEdit = item },
+                        onDelete = { viewModel.deleteItem(item) },
+                        onDecrease = { viewModel.updateItemQuantity(item, item.quantity - 1) },
+                        onIncrease = { viewModel.updateItemQuantity(item, item.quantity + 1) }
+                    )
                 }
             }
         }
@@ -960,6 +708,266 @@ fun ShoppingDetailScreen(
                 itemToEdit = null
             }
         )
+    }
+}
+
+/**
+ * Card do produto reorganizado:
+ * - Nome/textos do produto no lado direito do card.
+ * - Campo de valor no lado esquerdo.
+ * - Botões de adicionar/remover abaixo do campo de valor.
+ * - Botões editar/excluir no topo esquerdo, acima do campo de valor.
+ */
+@Composable
+private fun ShoppingItemAlignedCard(
+    item: ShoppingItem,
+    textFieldValue: TextFieldValue,
+    primaryColor: Color,
+    onPriceChange: (TextFieldValue) -> Unit,
+    onPriceDone: () -> Unit,
+    onPriceFocusChanged: (Boolean) -> Unit,
+    onToggleComplete: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit
+) {
+    val categoryStyle = CategoryRegistry.getStyle(item.category)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .glowShadow(
+                color = if (item.isCompleted) NeonGreen.copy(alpha = 0.05f) else categoryStyle.glowColor.copy(alpha = 0.08f),
+                borderRadius = 18.dp,
+                blurRadius = 8.dp,
+                offsetY = 4.dp
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        if (item.isCompleted) NeonGreen.copy(alpha = 0.3f) else categoryStyle.glowColor.copy(alpha = 0.3f),
+                        MetallicBorder.copy(alpha = 0.3f)
+                    )
+                ),
+                shape = RoundedCornerShape(18.dp)
+            )
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (item.isCompleted) Color(0xFF0D1C12) else DeepSpaceCard)
+            .padding(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(
+                modifier = Modifier.width(124.dp),
+                horizontalAlignment = Alignment.Start
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Start,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier
+                            .testTag("edit_item_${item.id}")
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.06f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editar Item",
+                            tint = primaryColor.copy(alpha = 0.9f),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier
+                            .testTag("delete_item_${item.id}")
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.06f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Excluir",
+                            tint = ErrorDark.copy(alpha = 0.9f),
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .testTag("check_item_${item.id}")
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (item.isCompleted) NeonGreen.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.06f)
+                            )
+                            .border(
+                                width = 1.3.dp,
+                                color = if (item.isCompleted) NeonGreen else MetallicBorder,
+                                shape = CircleShape
+                            )
+                            .clickable { onToggleComplete() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (item.isCompleted) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = "Concluído",
+                                tint = NeonGreen,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                BasicTextField(
+                    value = textFieldValue,
+                    onValueChange = onPriceChange,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { onPriceDone() }),
+                    textStyle = Typography.bodyLarge.copy(
+                        color = if (item.isCompleted) TextSecondary else Color.White,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    cursorBrush = SolidColor(primaryColor),
+                    modifier = Modifier
+                        .width(112.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
+                        .onFocusChanged { focusState -> onPriceFocusChanged(focusState.isFocused) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (textFieldValue.text.isEmpty()) {
+                                Text("R$ 0,00", style = Typography.bodyMedium, color = TextMuted)
+                            }
+                            innerTextField()
+                        }
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Start,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White.copy(alpha = 0.05f))
+                        .padding(horizontal = 2.dp, vertical = 2.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .testTag("dec_item_${item.id}")
+                            .size(26.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (item.quantity > 1) Color.White.copy(alpha = 0.08f) else Color.Transparent)
+                            .clickable(enabled = item.quantity > 1) { onDecrease() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "−",
+                            color = if (item.quantity > 1) Color.White else TextMuted,
+                            style = Typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Text(
+                        text = item.quantity.toString(),
+                        style = Typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 11.dp)
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .testTag("inc_item_${item.id}")
+                            .size(26.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .clickable { onIncrease() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = "Aumentar",
+                            tint = Color.White,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = item.name,
+                    style = Typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (item.isCompleted) TextSecondary else Color.White,
+                    textDecoration = if (item.isCompleted) TextDecoration.LineThrough else null,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(categoryStyle.glowColor.copy(alpha = 0.15f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = categoryStyle.name,
+                        style = Typography.labelMedium,
+                        color = categoryStyle.glowColor,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = String.format(Locale("pt", "BR"), "Qtd. %d  •  Total R$ %.2f", item.quantity, item.price * item.quantity),
+                    style = Typography.bodyMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     }
 }
 
@@ -1002,7 +1010,6 @@ fun AddListDialog(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Premium Text Field
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -1135,9 +1142,7 @@ fun AddItemDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (isSelected) cat.glowColor.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.03f)
-                                    )
+                                    .background(if (isSelected) cat.glowColor.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.03f))
                                     .border(
                                         width = 1.dp,
                                         color = if (isSelected) cat.glowColor else MetallicBorder,
@@ -1302,16 +1307,12 @@ fun EditListTitleDialog(
  */
 @Composable
 fun EditItemDialog(
-    item: com.example.data.ShoppingItem,
+    item: ShoppingItem,
     onDismiss: () -> Unit,
     onConfirm: (name: String, priceText: String, quantity: Int, category: String) -> Unit
 ) {
     var name by remember { mutableStateOf(item.name) }
-    var priceText by remember {
-        mutableStateOf(
-            formatDoubleToBRL(item.price)
-        )
-    }
+    var priceText by remember { mutableStateOf(formatDoubleToBRL(item.price)) }
     var quantity by remember { mutableStateOf(item.quantity) }
     var selectedCategory by remember { mutableStateOf(item.category) }
 
@@ -1377,9 +1378,7 @@ fun EditItemDialog(
                     ) {
                         OutlinedTextField(
                             value = priceText,
-                            onValueChange = { newValue ->
-                                priceText = formatBRLAsYouType(newValue)
-                            },
+                            onValueChange = { newValue -> priceText = formatBRLAsYouType(newValue) },
                             label = { Text("Preço Unitário") },
                             placeholder = { Text("R$ 0,00") },
                             modifier = Modifier
@@ -1400,7 +1399,6 @@ fun EditItemDialog(
                             singleLine = true
                         )
 
-                        // Quantity selector through icons inside dialog
                         Column(
                             modifier = Modifier.weight(1f),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -1481,9 +1479,7 @@ fun EditItemDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (isSelected) cat.glowColor.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.03f)
-                                    )
+                                    .background(if (isSelected) cat.glowColor.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.03f))
                                     .border(
                                         width = 1.dp,
                                         color = if (isSelected) cat.glowColor else MetallicBorder,
